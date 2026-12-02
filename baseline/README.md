@@ -35,8 +35,10 @@ collaborators merge changes. Apply it once, then rerun it whenever a repository 
 
 ## What each setting does
 
-- **Squash-only merge.** A pull request becomes exactly one commit on `main`, and that commit
-  uses the PR title and body, so history stays readable.
+- **Merge commit or squash, no rebase.** Use a merge commit for stacked pull requests, so the
+  next branch in the stack merges without conflicts. Use squash for a single pull request: it
+  becomes one commit on `main` that uses the PR title and body. GitHub has no setting for the
+  default method; the merge button offers the method you used last.
 - **One `main` ruleset.** Changes arrive only through a pull request with a green `ci-required`
   check. Force pushes and branch deletion are blocked.
 - **`ci-required`.** Every repository runs one required job with this exact name. The shared

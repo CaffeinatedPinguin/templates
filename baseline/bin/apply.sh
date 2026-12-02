@@ -60,9 +60,9 @@ fi
 
 # --- steps -------------------------------------------------------------------
 
-repo_settings() {  # squash-only merge, PR title/body, no wiki or Discussions, secret scanning
+repo_settings() {  # merge commit and squash (no rebase), PR title/body, no wiki or Discussions, secret scanning
   api PATCH "repos/$1" '{
-    "allow_squash_merge": true, "allow_merge_commit": false, "allow_rebase_merge": false,
+    "allow_squash_merge": true, "allow_merge_commit": true, "allow_rebase_merge": false,
     "squash_merge_commit_title": "PR_TITLE", "squash_merge_commit_message": "PR_BODY",
     "allow_auto_merge": true, "delete_branch_on_merge": true, "allow_update_branch": true,
     "has_wiki": false, "has_discussions": false,
@@ -136,7 +136,7 @@ for name in "${TARGETS[@]}"; do
   R="$OWNER/$name"
   echo
   if [[ $DRY == 1 ]]; then echo "== $R (dry-run)"; else echo "== $R"; fi
-  step "squash-only merge, auto-merge, branch cleanup, no wiki or Discussions, secret scanning" repo_settings "$R"
+  step "merge commit and squash, auto-merge, branch cleanup, no wiki or Discussions, secret scanning" repo_settings "$R"
   step "Dependabot alerts and security updates, private vulnerability reporting, immutable releases" security_features "$R"
   step "CodeQL default setup (422 = repository without a supported language, safe to ignore)" codeql "$R"
   step "Actions: GitHub-owned actions plus the ACTION_PATTERNS allowlist, SHA-pinned, read-only token, fork PR approval" actions_policy "$R"
