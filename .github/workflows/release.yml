@@ -79,8 +79,9 @@ jobs:
               echo "Commits included in this release:"
             fi
             echo
-            if git log --format="$log_format" "$range" | grep -q .; then
-              git log --format="$log_format" "$range"
+            commits="$(git log --format="$log_format" "$range")"
+            if [[ -n "$commits" ]]; then
+              printf '%s\n' "$commits"
             else
               echo "- No commits recorded for this range."
             fi
