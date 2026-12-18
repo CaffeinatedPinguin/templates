@@ -17,6 +17,10 @@ on:
         required: false
         default: ""
         type: string
+      image-names:
+        description: Space-separated GHCR package names (alternative to image-name).
+        type: string
+        default: ""
       assets-artifact:
         description: Artifact holding release assets (empty = no assets).
         required: false
@@ -57,6 +61,7 @@ jobs:
         shell: bash
         env:
           TAG: ${{ github.ref_name }}
+          IMAGE_NAMES: ${{ inputs.image-names }}
           IMAGE_NAME: ${{ inputs.image-name }}
           OWNER: ${{ github.repository_owner }}
           OUT: ${{ runner.temp }}/release-notes.md
@@ -85,7 +90,17 @@ jobs:
             else
               echo "- No commits recorded for this range."
             fi
-            if [[ -n "$image_name" ]]; then
+            if [[ -n "${IMAGE_NAMES:-}" ]]; then
+              [[ -z "$image_name" ]] || { echo "Choose one image input" >&2; exit 1; }
+              echo
+              echo "## Docker images"
+              echo
+              read -ra names <<< "$IMAGE_NAMES"
+              for name in "${names[@]}"; do
+                [[ "$name" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || exit 1
+                echo "- Pull: \`docker pull ghcr.io/${owner,,}/${name}:${TAG}\`"
+              done
+            elif [[ -n "$image_name" ]]; then
               image="ghcr.io/${owner,,}/${image_name}:${TAG}"
               echo
               echo "## Docker image"

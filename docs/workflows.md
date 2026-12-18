@@ -207,3 +207,21 @@ only.
 | Input | Default | What it does |
 |---|---|---|
 | `fail-on-severity` | `high` | Minimum vulnerability severity that fails the review. |
+
+## Compose releases
+
+Use [compose jobs](../examples/compose-jobs.yml) after verification for multi-service projects.
+`docker-compose.yml` takes a required `compose-file`, space-separated `images`
+(service=package pairs with unique package names), and a required Bash `smoke-script`.
+An optional Bash `setup-script` can set disposable variables via GITHUB_ENV.
+Scripts run from the project root with COMPOSE_FILE set. Leave one running container
+per published service. The workflow collects those images and tears down the stack
+on a disposable runner. Reserve the artifact name `compose-images` for this workflow.
+
+The caller grants contents read and packages write. Only the publish job receives
+packages write. Optional `ref` selects a test checkout and disables publishing.
+Set `push` (default false) only on stable vX.Y.Z tag pushes from main history.
+Existing version tags fail publication. Only the highest stable Git tag updates stable.
+Pass the space-separated `image-names` output to the new optional `release.yml`
+input of the same name (contents write). Use it instead of `image-name` for multiple
+pull commands. Existing single-image and asset callers require no migration.
