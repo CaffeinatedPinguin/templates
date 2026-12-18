@@ -23,6 +23,7 @@ for f in "$@"; do
   while IFS= read -r spec; do
     # spec = owner/repo[/path]@ref
     action=${spec%@*}; ref=${spec##*@}
+    [[ "$spec" == CaffeinatedPinguin/templates/.github/workflows/*@main ]] && continue
     [[ "$ref" =~ ^[0-9a-f]{40}$ ]] && continue
     repo=$(cut -d/ -f1-2 <<<"$action")
     key="$repo@$ref"

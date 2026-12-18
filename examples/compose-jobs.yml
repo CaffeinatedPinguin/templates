@@ -5,7 +5,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@main
     with:
       compose-file: deploy/compose.yaml
       images: api=example-api worker=example-worker
@@ -18,7 +18,7 @@ jobs:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     permissions:
       contents: write
-    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@main
     with:
       title-prefix: "Example "
       image-names: ${{ needs.smoke.outputs.image-names }}

@@ -2,8 +2,8 @@
 
 This page lists the shared workflows, their inputs and outputs. Read it before you change one.
 
-This repository has seven reusable workflows under `.github/workflows/`. A project calls one with
-`uses:` and a full commit SHA; [use in a project](use-in-a-project.md) shows the caller. Each
+This repository has eight reusable workflows under `.github/workflows/`. A project calls one with
+`uses:` and `@main`; [use in a project](use-in-a-project.md) shows the caller. Each
 section below lists the inputs with their defaults and the outputs. The file `check.yml` is not
 reusable: it runs `tools/check.sh` on this repository.
 
@@ -37,7 +37,7 @@ never hides a build.
 ```yaml
 jobs:
   changes:
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@main
     with:
       groups: |
         server: server/* pom.xml mvnw .mvn/* config/*
@@ -80,7 +80,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       runs-on: ${{ matrix.os }}
       artifact-name: dist-${{ matrix.os }}
@@ -118,7 +118,7 @@ red. The gate below is the branch-protection check described in
 ```yaml
 jobs:
   changes:
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@main
     with:
       groups: |
         server: server/* pom.xml mvnw .mvn/* config/*
@@ -127,7 +127,7 @@ jobs:
   verify:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.groups), 'server')
-    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@main
     with:
       java-version: "25"
       maven-args: -B -ntp verify
@@ -135,7 +135,7 @@ jobs:
   frontend:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.groups), 'frontend')
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       working-directory: frontend
       artifact-path: frontend/dist

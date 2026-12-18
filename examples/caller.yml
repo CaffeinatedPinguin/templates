@@ -1,7 +1,4 @@
-# Copy this file into a project repository under .github/workflows/ and replace
-# every <full-commit-sha> with the commit SHA of the CaffeinatedPinguin/templates
-# release you want to pin to. The example is not part of .github/workflows in
-# this repository, so keep the input names in sync with the contracts manually.
+# Copy this caller into .github/workflows/ and adapt the inputs.
 # The docker push and the release job only run for version tags; branch and
 # manual PR runs verify and smoke test without publishing.
 name: ci
@@ -34,7 +31,7 @@ jobs:
     name: verify
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       # A manual run can verify an untrusted PR head without a pull_request trigger.
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
@@ -58,7 +55,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: CaffeinatedPinguin/templates/.github/workflows/docker.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker.yml@main
     with:
       image-name: my-app
       # Build the Dockerfile and dist from the same commit as verify.
@@ -77,7 +74,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: write
-    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@main
     with:
       title-prefix: "my-app "
       image-name: my-app
@@ -91,14 +88,14 @@ jobs:
     name: conventions
     if: github.event_name == 'pull_request'
     permissions: {}
-    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@main
 
   dependency-review:
     name: dependency-review
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@main
     with:
       fail-on-severity: high
 

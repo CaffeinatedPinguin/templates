@@ -4,7 +4,7 @@ These are the rules every workflow change must keep.
 
 The workflow contracts are in [workflows](workflows.md).
 
-- Pin every action and reusable workflow to a full commit SHA with a `# vX.Y.Z` comment, so a
+- Use `@main` for this library. Pin external actions and workflows to a full commit SHA with a `# vX.Y.Z` comment, so a
   moved tag cannot swap the code under you.
 - Pull request runs never receive secrets. Keep secrets out of any workflow a pull request can
   start.
