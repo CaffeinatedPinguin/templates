@@ -3,28 +3,27 @@
 # GitHub Actions templates
 
 Shared GitHub Actions workflows for this workspace. A project keeps one small caller workflow and
-calls these files by a pinned commit, so CI code is not copied into every repository. The
+calls these files from the main branch, so CI code is not copied into every repository. The
 `baseline/` kit holds the matching repository settings and files.
 
 [![check workflow status](https://github.com/CaffeinatedPinguin/templates/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/CaffeinatedPinguin/templates/actions/workflows/check.yml)
 
-**Status:** internal workflow library. There are no version tags; pin a full commit SHA.
+**Status:** internal workflow library. Call shared workflows with `@main`.
 
 ## Quick start
 
 Copy [`examples/caller.yml`](examples/caller.yml) into your project as
-`.github/workflows/ci.yml`, replace every `<full-commit-sha>` with one full 40-character commit SHA,
-and push.
+`.github/workflows/ci.yml` and adapt the inputs.
 
 ```yaml
 jobs:
   verify:
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       scripts: test lint typecheck build
 ```
 
-Pin the full SHA so a moved tag cannot swap the code under you. Dependabot keeps the SHA current.
+Changes merged to main affect every caller on its next run. Keep workflow contracts backward compatible.
 
 ## Documentation
 

@@ -3,14 +3,8 @@
 Use this guide when a project calls the shared workflows.
 
 Start from [`examples/caller.yml`](../examples/caller.yml). Copy it to
-`.github/workflows/ci.yml` in your project and replace every `<full-commit-sha>` with one full
-40-character commit SHA.
-
-## Pin a full commit SHA
-
-A tag can move; a full commit SHA cannot. Pin the full 40-character SHA so a moved tag cannot
-swap the code under you. Dependabot reads the pin and opens a pull request when a newer release
-exists, so you update the SHA by merging that pull request.
+`.github/workflows/ci.yml` in your project. Shared workflows track the latest reviewed main branch.
+Keep external actions pinned to full commit SHAs. Review changes to main as changes to every caller.
 
 ## The `ci-required` job
 

@@ -2,8 +2,8 @@
 
 This page lists the shared workflows, their inputs and outputs. Read it before you change one.
 
-This repository has seven reusable workflows under `.github/workflows/`. A project calls one with
-`uses:` and a full commit SHA; [use in a project](use-in-a-project.md) shows the caller. Each
+This repository has eight reusable workflows under `.github/workflows/`. A project calls one with
+`uses:` and `@main`; [use in a project](use-in-a-project.md) shows the caller. Each
 section below lists the inputs with their defaults and the outputs. The file `check.yml` is not
 reusable: it runs `tools/check.sh` on this repository.
 
@@ -37,7 +37,7 @@ never hides a build.
 ```yaml
 jobs:
   changes:
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@main
     with:
       groups: |
         server: server/* pom.xml mvnw .mvn/* config/*
@@ -80,7 +80,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       runs-on: ${{ matrix.os }}
       artifact-name: dist-${{ matrix.os }}
@@ -118,7 +118,7 @@ red. The gate below is the branch-protection check described in
 ```yaml
 jobs:
   changes:
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@main
     with:
       groups: |
         server: server/* pom.xml mvnw .mvn/* config/*
@@ -127,7 +127,7 @@ jobs:
   verify:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.groups), 'server')
-    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@main
     with:
       java-version: "25"
       maven-args: -B -ntp verify
@@ -135,7 +135,7 @@ jobs:
   frontend:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.groups), 'frontend')
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@<full-commit-sha>
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       working-directory: frontend
       artifact-path: frontend/dist
@@ -158,7 +158,7 @@ jobs:
 
 ## `docker.yml`
 
-Builds an image with buildx, starts it and probes `/healthz`, then optionally publishes it to
+Builds an image with buildx, waits up to 90 seconds for its required Docker HEALTHCHECK, then optionally publishes it to
 GHCR. Publishing is a separate job, so only that job gets write access.
 
 | Input | Default | What it does |
@@ -169,14 +169,14 @@ GHCR. Publishing is a separate job, so only that job gets write access.
 | `target` | empty | Optional build stage. |
 | `artifact-name` | empty | Artifact to download into `artifact-path`; empty downloads nothing. |
 | `artifact-path` | `dist` | Destination for the downloaded artifact. |
-| `smoke-paths` | `/` | Space-separated paths probed through `/healthz`. |
+| `smoke-paths` | `/` | Space-separated paths probed after the image is healthy. |
 | `push` | `false` | Publish `:<vX.Y.Z>` and `:stable` to GHCR; only a version tag may push. |
-| `ref` | empty | Checkout ref for the build, for example `refs/pull/<n>/head` for a manual pull request run; the push job ignores it. |
+| `ref` | empty | Checkout ref for the build, for example `refs/pull/<n>/head` for a manual pull request run; a nonempty ref disables publishing. |
 
 ## `release.yml`
 
-Creates a GitHub release from generated notes and optional assets. Run it only for a `vX.Y.Z`
-tag.
+Creates a GitHub release from generated notes and optional assets. It runs only on a push of a stable
+`vX.Y.Z` tag.
 
 | Input | Default | What it does |
 |---|---|---|
@@ -207,3 +207,29 @@ only.
 | Input | Default | What it does |
 |---|---|---|
 | `fail-on-severity` | `high` | Minimum vulnerability severity that fails the review. |
+
+## Compose releases
+
+Use [compose jobs](../examples/compose-jobs.yml) after verification for multi-service projects.
+`docker-compose.yml` takes a required `compose-file`, space-separated `images`
+(service=package pairs with unique package names), and an optional Bash `smoke-script`.
+Optional `artifact-name` downloads a previous job's build into `artifact-path` (default `dist`).
+An optional Bash `setup-script` can set disposable variables via GITHUB_ENV.
+By default Compose starts the stack with --wait and a 120-second startup deadline.
+A custom smoke script takes over startup and testing. Every mapped service must have
+a Dockerfile or Compose healthcheck and finish healthy, including on pull requests.
+The build job has 20 minutes total. Setup, image build and smoke steps have limits
+of 1, 10 and 5 minutes respectively. Publishing has a separate 10-minute limit.
+Scripts run from the project root with COMPOSE_FILE set. Leave one running container
+per published service. The workflow collects those images and tears down the stack
+on a disposable runner. The publisher downloads the exact artifact ID from the build job.
+Use distinct package sets for multiple calls. No caller secrets or token inputs are needed.
+Registry login uses the job-scoped GitHub token. The publish job never runs project scripts.
+
+The caller grants contents read and packages write. Only the publish job receives
+packages write. Optional `ref` selects a test checkout and disables publishing.
+Set `push` (default false) only on stable vX.Y.Z tag pushes from the caller’s default branch history.
+Existing version tags fail publication. Only the highest stable Git tag updates stable.
+Pass the space-separated `image-names` output to the new optional `release.yml`
+input of the same name (contents write). Use it instead of `image-name` for multiple
+pull commands. Existing single-image and asset callers require no migration.

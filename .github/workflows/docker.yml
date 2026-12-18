@@ -57,7 +57,7 @@ jobs:
   build:
     name: build and smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -116,6 +116,7 @@ jobs:
           sbom: false
 
       - name: Smoke test image
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -124,31 +125,29 @@ jobs:
           docker run --rm -d -p 18080:8080 --name "$container" "$image" >/dev/null
           trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 
-          healthy=false
-          for _ in $(seq 1 30); do
-            if docker exec "$container" wget -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
-              healthy=true
-              break
+          deadline=$((SECONDS + 90))
+          while true; do
+            health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$container")
+            [[ "$health" == healthy ]] && break
+            if [[ "$health" != starting || "$SECONDS" -ge "$deadline" ]]; then
+              echo "::error::Expected a healthy image within 90s, got $health"
+              docker logs --tail 100 "$container" || true
+              exit 1
             fi
-            sleep 1
+            sleep 2
           done
-          if [[ "$healthy" != true ]]; then
-            echo "::error::image did not become healthy within 30s"
-            docker logs "$container" || true
-            exit 1
-          fi
 
           read -r -a paths <<< "$SMOKE_PATHS" || true
           for path in "${paths[@]}"; do
-            docker exec "$container" wget -qO- "http://127.0.0.1:8080${path}" >/dev/null
+            docker exec "$container" wget -T 3 -qO- "http://127.0.0.1:8080${path}" >/dev/null
           done
 
   push:
     name: publish image
     needs: build
-    if: inputs.push
+    if: inputs.push && github.event_name == 'push' && github.ref_type == 'tag' && inputs.ref == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -186,7 +185,7 @@ jobs:
             echo "::error::refusing to publish for ref type '${REF_TYPE}'; only version tags may be released"
             exit 1
           fi
-          if [[ ! "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "::error::refusing to publish '${REF_NAME}'; expected a vX.Y.Z release tag"
             exit 1
           fi

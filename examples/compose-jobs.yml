@@ -1,0 +1,24 @@
+# Add under jobs in a caller with a v*.*.* push trigger and a verify job.
+jobs:
+  smoke:
+    needs: verify
+    permissions:
+      contents: read
+      packages: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@main
+    with:
+      compose-file: deploy/compose.yaml
+      images: api=example-api worker=example-worker
+      setup-script: deploy/ci-setup.sh
+      smoke-script: deploy/ci-smoke.sh
+      push: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
+
+  release:
+    needs: smoke
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@main
+    with:
+      title-prefix: "Example "
+      image-names: ${{ needs.smoke.outputs.image-names }}
