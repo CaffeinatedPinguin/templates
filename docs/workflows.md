@@ -158,7 +158,7 @@ jobs:
 
 ## `docker.yml`
 
-Builds an image with buildx, starts it and probes `/healthz`, then optionally publishes it to
+Builds an image with buildx, waits up to 90 seconds for its required Docker HEALTHCHECK, then optionally publishes it to
 GHCR. Publishing is a separate job, so only that job gets write access.
 
 | Input | Default | What it does |
@@ -169,14 +169,14 @@ GHCR. Publishing is a separate job, so only that job gets write access.
 | `target` | empty | Optional build stage. |
 | `artifact-name` | empty | Artifact to download into `artifact-path`; empty downloads nothing. |
 | `artifact-path` | `dist` | Destination for the downloaded artifact. |
-| `smoke-paths` | `/` | Space-separated paths probed through `/healthz`. |
+| `smoke-paths` | `/` | Space-separated paths probed after the image is healthy. |
 | `push` | `false` | Publish `:<vX.Y.Z>` and `:stable` to GHCR; only a version tag may push. |
-| `ref` | empty | Checkout ref for the build, for example `refs/pull/<n>/head` for a manual pull request run; the push job ignores it. |
+| `ref` | empty | Checkout ref for the build, for example `refs/pull/<n>/head` for a manual pull request run; a nonempty ref disables publishing. |
 
 ## `release.yml`
 
-Creates a GitHub release from generated notes and optional assets. Run it only for a `vX.Y.Z`
-tag.
+Creates a GitHub release from generated notes and optional assets. It runs only on a push of a stable
+`vX.Y.Z` tag.
 
 | Input | Default | What it does |
 |---|---|---|
@@ -213,6 +213,7 @@ only.
 Use [compose jobs](../examples/compose-jobs.yml) after verification for multi-service projects.
 `docker-compose.yml` takes a required `compose-file`, space-separated `images`
 (service=package pairs with unique package names), and an optional Bash `smoke-script`.
+Optional `artifact-name` downloads a previous job's build into `artifact-path` (default `dist`).
 An optional Bash `setup-script` can set disposable variables via GITHUB_ENV.
 By default Compose starts the stack with --wait and a 120-second startup deadline.
 A custom smoke script takes over startup and testing. Every mapped service must have
