@@ -216,11 +216,13 @@ Use [compose jobs](../examples/compose-jobs.yml) after verification for multi-se
 An optional Bash `setup-script` can set disposable variables via GITHUB_ENV.
 Scripts run from the project root with COMPOSE_FILE set. Leave one running container
 per published service. The workflow collects those images and tears down the stack
-on a disposable runner. Reserve the artifact name `compose-images` for this workflow.
+on a disposable runner. The publisher downloads the exact artifact ID from the build job.
+Use distinct package sets for multiple calls. No caller secrets or token inputs are needed.
+Registry login uses the job-scoped GitHub token. The publish job never runs project scripts.
 
 The caller grants contents read and packages write. Only the publish job receives
 packages write. Optional `ref` selects a test checkout and disables publishing.
-Set `push` (default false) only on stable vX.Y.Z tag pushes from main history.
+Set `push` (default false) only on stable vX.Y.Z tag pushes from the caller’s default branch history.
 Existing version tags fail publication. Only the highest stable Git tag updates stable.
 Pass the space-separated `image-names` output to the new optional `release.yml`
 input of the same name (contents write). Use it instead of `image-name` for multiple

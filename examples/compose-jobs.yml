@@ -7,10 +7,10 @@ jobs:
       packages: write
     uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@<full-commit-sha>
     with:
-      compose-file: ops/app/compose.yaml
-      images: example=example nginx=example-nginx
-      setup-script: ops/app/ci-setup.sh
-      smoke-script: ops/app/ci-smoke.sh
+      compose-file: deploy/compose.yaml
+      images: api=example-api worker=example-worker
+      setup-script: deploy/ci-setup.sh
+      smoke-script: deploy/ci-smoke.sh
       push: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
 
   release:
