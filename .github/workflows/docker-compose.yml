@@ -15,7 +15,8 @@ on:
         type: string
         default: ""
       smoke-script:
-        required: true
+        description: Optional replacement for the default Compose startup and smoke test
+        default: ""
         type: string
       ref:
         type: string
@@ -33,7 +34,7 @@ permissions: {}
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
@@ -74,9 +75,31 @@ jobs:
           [[ $(printf '%s\n' "${names[@]}" | sort -u | wc -l) == "${#names[@]}" ]]
           echo "names=${names[*]}" >> "$GITHUB_OUTPUT"
       - if: inputs.setup-script != ''
+        timeout-minutes: 1
         run: bash -- "$SETUP"
       - run: docker compose build --pull
-      - run: bash -- "$SMOKE"
+        timeout-minutes: 10
+      - name: Start and test stack
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          if [[ -n "$SMOKE" ]]; then
+            bash -- "$SMOKE"
+          else
+            docker compose up -d --no-build --wait --wait-timeout 120
+          fi
+      - name: Require healthy services before packaging
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          read -ra pairs <<< "$IMAGES"
+          for pair in "${pairs[@]}"; do
+            service=${pair%=*}
+            id=$(docker compose ps -q "$service")
+            [[ -n "$id" ]] || { echo "::error::$service is not running"; exit 1; }
+            health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$id")
+            [[ "$health" == healthy ]] || { echo "::error::$service healthcheck: $health"; exit 1; }
+          done
       - name: Save tested images
         if: inputs.push
         run: |
@@ -91,9 +114,11 @@ jobs:
           done
           docker save -o "$RUNNER_TEMP/images.tar" "${tags[@]}"
       - if: failure()
-        run: docker compose logs
+        timeout-minutes: 1
+        run: docker compose logs --tail 200
       - if: always()
-        run: docker compose down -v
+        timeout-minutes: 1
+        run: docker compose down -v --timeout 10
       - id: upload
         if: inputs.push
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -107,7 +132,7 @@ jobs:
     needs: build
     if: inputs.push && github.event_name == 'push' && github.ref_type == 'tag' && inputs.ref == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     concurrency: compose-publish-${{ github.repository }}-${{ needs.build.outputs.names }}
     permissions:
       contents: read

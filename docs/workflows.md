@@ -212,8 +212,13 @@ only.
 
 Use [compose jobs](../examples/compose-jobs.yml) after verification for multi-service projects.
 `docker-compose.yml` takes a required `compose-file`, space-separated `images`
-(service=package pairs with unique package names), and a required Bash `smoke-script`.
+(service=package pairs with unique package names), and an optional Bash `smoke-script`.
 An optional Bash `setup-script` can set disposable variables via GITHUB_ENV.
+By default Compose starts the stack with --wait and a 120-second startup deadline.
+A custom smoke script takes over startup and testing. Every mapped service must have
+a Dockerfile or Compose healthcheck and finish healthy, including on pull requests.
+The build job has 20 minutes total. Setup, image build and smoke steps have limits
+of 1, 10 and 5 minutes respectively. Publishing has a separate 10-minute limit.
 Scripts run from the project root with COMPOSE_FILE set. Leave one running container
 per published service. The workflow collects those images and tears down the stack
 on a disposable runner. The publisher downloads the exact artifact ID from the build job.

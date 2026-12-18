@@ -57,7 +57,7 @@ jobs:
   build:
     name: build and smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -116,6 +116,7 @@ jobs:
           sbom: false
 
       - name: Smoke test image
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -126,7 +127,7 @@ jobs:
 
           healthy=false
           for _ in $(seq 1 30); do
-            if docker exec "$container" wget -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
+            if docker exec "$container" wget -T 3 -t 1 -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
               healthy=true
               break
             fi
@@ -140,7 +141,7 @@ jobs:
 
           read -r -a paths <<< "$SMOKE_PATHS" || true
           for path in "${paths[@]}"; do
-            docker exec "$container" wget -qO- "http://127.0.0.1:8080${path}" >/dev/null
+            docker exec "$container" wget -T 3 -t 1 -qO- "http://127.0.0.1:8080${path}" >/dev/null
           done
 
   push:
@@ -148,7 +149,7 @@ jobs:
     needs: build
     if: inputs.push
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
